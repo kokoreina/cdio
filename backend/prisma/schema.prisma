@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int            @id @default(autoincrement())
+  fullName     String
+  email        String         @unique
+  phone        String?
+  passwordHash String
+  role         String         @default("USER")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  documents    Document[]
+  reports      SummaryReport[]
+  auditLogs    AuditLog[]
+}
+
+model Document {
+  id            Int              @id @default(autoincrement())
+  originalName  String
+  storedName    String
+  mimeType      String
+  extension     String
+  size          Int
+  storagePath   String
+  status        String           @default("UPLOADED")
+  extractedText String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  ownerId       Int
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportLinks   ReportDocument[]
+}
+
+model SummaryReport {
+  id            Int              @id @default(autoincrement())
+  title         String
+  summary       String
+  mergedContent String?
+  status        String           @default("DRAFT")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  ownerId       Int
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents     ReportDocument[]
+}
+
+model ReportDocument {
+  reportId   Int
+  documentId Int
+  report     SummaryReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  document   Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, documentId])
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  action      String
+  description String
+  createdAt   DateTime @default(now())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
